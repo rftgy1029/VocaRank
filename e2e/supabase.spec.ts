@@ -27,6 +27,7 @@ test('sends the pending answers through supabase-js and loads the same quiz on a
   page,
   browser,
 }) => {
+  let passwordChanged = false
   let row: { revision: string; progress: Progress } | null = null
   const logs: AnswerLog[] = []
   const unexpected: string[] = []
@@ -52,6 +53,11 @@ test('sends the pending answers through supabase-js and loads the same quiz on a
         return
       }
       if (path === '/auth/v1/user') {
+        if (request.method() === 'PUT') {
+          const fields = request.postDataJSON()
+          passwordChanged =
+            fields.current_password === 'test-only' && fields.password === 'new-fixture-value'
+        }
         await route.fulfill({ json: user })
         return
       }
@@ -97,6 +103,17 @@ test('sends the pending answers through supabase-js and loads the same quiz on a
   await phone.close()
 
   await page.locator('.manage').click()
+  await page.getByRole('button', { name: '비밀번호 변경', exact: true }).click()
+  await page.getByLabel('현재 비밀번호').fill('test-only')
+  await page.getByLabel('새 비밀번호 (8자 이상)').fill('new-fixture-value')
+  await page.getByLabel('새 비밀번호 확인').fill('wrong-fixture-value')
+  await page.getByRole('button', { name: '새 비밀번호 저장' }).click()
+  await expect(page.getByRole('alert')).toContainText('일치하지 않아요')
+  expect(passwordChanged).toBe(false)
+  await page.getByLabel('새 비밀번호 확인').fill('new-fixture-value')
+  await page.getByRole('button', { name: '새 비밀번호 저장' }).click()
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText('변경했어요')
+  expect(passwordChanged).toBe(true)
   await page.getByRole('button', { name: '로그아웃' }).click()
   await expect(page.locator('.manage')).toContainText('로그인 및 기록 관리')
   await expect(page.getByRole('button', { name: '이어 풀기' })).toHaveCount(0)

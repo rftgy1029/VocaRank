@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { downloadBackup, legacyKey, readBackup, type Backup } from '../services/storage'
 import { googleEnabled, supabase } from '../services/supabase'
 import type { StudyStore } from '../services/studyStore'
+import { ChangePassword } from './ChangePassword'
 import { Dialog } from './Common'
 import { Icon } from './Icon'
 
@@ -181,6 +182,7 @@ export function StudySettings({ store, email, onRestore }: Props) {
                       지금 동기화
                     </button>
                   )}
+                  {email && <ChangePassword email={email} />}
                 </>
               )}
               {error && <p role="alert">{error}</p>}

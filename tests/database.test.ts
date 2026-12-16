@@ -25,13 +25,13 @@ it('isolates users, retries atomically and rejects stale revisions', async () =>
       .then((r) => r.rows[0].saved)
   try {
     await db.exec(
-      'create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key);',
+      'create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key, deleted_at timestamptz);',
     )
     await db.exec(
       "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$; grant usage on schema auth to authenticated;",
     )
-    await db.query('insert into auth.users values ($1), ($2)', [owner, second])
-    await db.exec(readFileSync('supabase/migrations/20261216000000_study.sql', 'utf8'))
+    await db.query('insert into auth.users(id) values ($1), ($2)', [owner, second])
+    await db.exec(readFileSync('supabase/migrations/20261216233711_study.sql', 'utf8'))
 
     await db.exec('set role anon')
     await expect(db.query('select * from public.user_progress')).rejects.toMatchObject({
@@ -69,6 +69,34 @@ it('isolates users, retries atomically and rejects stale revisions', async () =>
     await expect(db.query('delete from public.answer_logs')).rejects.toMatchObject({
       code: '42501',
     })
+
+    // Only one active Auth account may be chosen. Re-activating another
+    // account later must not give it access, even to its own earlier rows.
+    await db.exec('reset role')
+    const ownerPolicy = readFileSync(
+      'supabase/migrations/20261216233840_restrict_study_to_owner.sql',
+      'utf8',
+    )
+    await expect(db.exec(ownerPolicy)).rejects.toMatchObject({ code: 'P0003' })
+    await db.query('update auth.users set deleted_at=now() where id=$1', [second])
+    await db.exec(ownerPolicy)
+    await db.query('update auth.users set deleted_at=null where id=$1', [second])
+    await db.exec('set role authenticated')
+    await db.query("select set_config('test.uid',$1,false)", [second])
+    expect((await db.query('select * from public.user_progress')).rows).toEqual([])
+    expect((await db.query('select * from public.answer_logs')).rows).toEqual([])
+    expect(await save(second, version, crypto.randomUUID())).toBe(false)
+    await expect(
+      db.query(
+        "insert into public.answer_logs(user_id,id,word_id,mode,picked,correct,answered_at) values($1,$2,0,0,'answer',true,now())",
+        [second, crypto.randomUUID()],
+      ),
+    ).rejects.toMatchObject({ code: '42501' })
+    await db.query("select set_config('test.uid',$1,false)", [owner])
+    expect(await save(owner, next, crypto.randomUUID())).toBe(true)
+    expect((await db.query('select user_id from public.answer_logs')).rows).toEqual([
+      { user_id: owner },
+    ])
   } finally {
     await db.close()
   }

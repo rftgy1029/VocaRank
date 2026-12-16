@@ -30,17 +30,20 @@ JSON 백업에는 설정, 오답, 풀이 횟수, 날짜별 통계, 풀던 퀴즈
 
 ## 개인용 Supabase 설정
 
-1. [Supabase](https://supabase.com/dashboard)에서 사용할 프로젝트를 열고 SQL Editor에서 [마이그레이션 SQL](supabase/migrations/20261216000000_study.sql)을 한 번 실행합니다. 기존에 같은 이름의 테이블이 있는 경우 스키마를 먼저 비교하세요.
+이미 연결된 프로젝트에서는 마이그레이션을 다시 실행할 필요가 없습니다. 다른 기기나 호스팅 환경에서 같은 프로젝트에 연결하려면 아래 4번부터 진행하세요.
+
+1. [Supabase](https://supabase.com/dashboard)에서 사용할 프로젝트를 열고 SQL Editor에서 [마이그레이션 SQL](supabase/migrations/20261216233711_study.sql)을 한 번 실행합니다. 기존에 같은 이름의 테이블이 있는 경우 스키마를 먼저 비교하세요.
 2. Authentication → Users에서 본인 이메일과 비밀번호로 사용자를 만들고 이메일 인증을 완료합니다. 개인용으로 쓰려면 **Allow new users to sign up**과 익명 로그인을 끄세요. 앱에는 회원가입 화면이 없습니다.
-3. 프로젝트의 Connect 또는 Settings → API Keys에서 Project URL과 **Publishable key**를 확인합니다. `.env.example`을 `.env.local`로 복사해 아래 두 값을 채웁니다.
+3. SQL Editor에서 [개인 계정 제한 SQL](supabase/migrations/20261216233840_restrict_study_to_owner.sql)을 실행합니다. 삭제되지 않은 Auth 사용자가 정확히 한 명일 때만 실행되며, 그 사용자 ID에만 학습 기록 읽기와 쓰기를 허용합니다. 이후에 다른 계정이 가입해도 학습 기록에 접근할 수 없습니다. 이 정책은 Supabase Auth 가입 설정과 별개입니다.
+4. 프로젝트의 Connect 또는 Settings → API Keys에서 Project URL과 **Publishable key**를 확인합니다. `.env.example`을 `.env.local`로 복사해 아래 두 값을 채웁니다.
 
    ```dotenv
    VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
    VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
    ```
 
-4. 개발 서버를 다시 시작합니다. 배포하는 경우 호스팅 서비스의 빌드 환경 변수에도 두 값을 넣고 다시 빌드합니다.
-5. 홈 하단 **로그인 및 기록 관리**에서 로그인합니다. 한 문제를 푼 뒤 **동기화 완료**를 확인하고 다른 기기에서 같은 계정으로 로그인하면 기록을 불러옵니다.
+5. 개발 서버를 다시 시작합니다. 배포하는 경우 호스팅 서비스의 빌드 환경 변수에도 두 값을 넣고 다시 빌드합니다.
+6. 홈 하단 **로그인 및 기록 관리**에서 로그인합니다. 초기 비밀번호를 받았다면 **기록 관리 → 비밀번호 변경**에서 본인만 아는 새 비밀번호로 바꾸세요. 한 문제를 푼 뒤 **동기화 완료**를 확인하고 다른 기기에서 같은 계정으로 로그인하면 기록을 불러옵니다.
 
 Google 로그인이 필요하면 Supabase Auth에서 Google 제공자를 구성합니다. Google OAuth 클라이언트에는 Supabase가 표시한 콜백 URL을, Supabase의 Redirect URLs에는 앱으로 돌아올 주소를 등록합니다. 같은 이메일의 본인 계정만 허용되도록 가입 설정을 확인하고 `VITE_GOOGLE_AUTH=true`로 다시 빌드하세요.
 
