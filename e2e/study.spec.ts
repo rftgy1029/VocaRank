@@ -6,6 +6,34 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const saved = async (page: Page): Promise<Progress> =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key)
 
+test('keeps the selected quiz tier separate from each word tier on resume', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.goto('/')
+  await page.getByRole('button', { name: /마스터/ }).click()
+  await button(page, '전체 (1,000)').click()
+  await button(page, '퀴즈 시작').click()
+  await page.locator('.answer').first().waitFor()
+  await button(page, '나가기').click()
+  await page.getByRole('button', { name: /브론즈/ }).click()
+  const progress = await saved(page)
+  // Put a gold word and a silver word first in the saved, shuffled round.
+  const list = progress.round!.list
+  const first = [439, 0].map((id) => list.find((q) => q.id === id)!)
+  progress.round!.list = [...first, ...list.filter((q) => !first.includes(q))]
+  await page.evaluate(([k, data]) => localStorage.setItem(k, data), [key, JSON.stringify(progress)])
+  await page.reload()
+  await button(page, '이어 풀기').click()
+  await expect(page.locator('.gamebar')).toContainText('마스터 퀴즈')
+  await expect(page.locator('.gamebar .rank')).toHaveAttribute('src', /badges\/4\.svg$/)
+  await expect(page.locator('.question')).toContainText('골드 단어')
+  await expect(page.locator('.question')).toContainText('뜻 맞히기')
+  await page.keyboard.press('1')
+  await button(page, '다음 문제').click()
+  await expect(page.locator('.gamebar')).toContainText('마스터 퀴즈')
+  await expect(page.locator('.question')).toContainText('실버 단어')
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBe(320)
+})
+
 test('answer, pause, reload and finish a retry with keyboard controls', async ({ page }) => {
   await page.goto('/')
   await button(page, '효과음 끄기').click()
@@ -28,6 +56,8 @@ test('answer, pause, reload and finish a retry with keyboard controls', async ({
   await button(page, '취소').click()
   await button(page, '오답 다시 풀기').click()
   await button(page, '새로 시작').click()
+  await expect(page.locator('.gamebar')).toContainText('오답 다시 풀기')
+  await expect(page.locator('.question')).toContainText('브론즈 단어')
   const retry = (await saved(page)).round!.list[0]
   expect(retry.id).toBe(q.id)
   await page.locator('.answer').nth(retry.correct).click()

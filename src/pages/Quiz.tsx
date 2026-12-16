@@ -65,8 +65,8 @@ export function Quiz({ round, onPause, onAnswer, onNext }: Props) {
     <section className="game">
       <div className="gamebar">
         <span>
-          <Badge tier={w.tier} />
-          {round.source === 'note' ? round.title : tiers[w.tier] + ' · ' + modes[q.mode]}
+          {round.source === 'note' ? <Icon name="note" size={26} /> : <Badge tier={round.tier} />}
+          {round.title}
         </span>
         <span className="qidx">
           {index + 1} / {list.length}
@@ -78,7 +78,13 @@ export function Quiz({ round, onPause, onAnswer, onNext }: Props) {
       <progress aria-label="퀴즈 진행률" max={list.length} value={index + Number(answered)} />
       <div className="panel quiz">
         <div className="question">
-          <span className="tag">{modes[q.mode]}</span>
+          <div className="question-tags">
+            <span className={'tiny t' + w.tier}>
+              <Badge tier={w.tier} />
+              {tiers[w.tier]} 단어
+            </span>
+            <span className="tag">{modes[q.mode]}</span>
+          </div>
           <p>{prompts[q.mode]}</p>
           <h1
             tabIndex={-1}

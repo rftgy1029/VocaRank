@@ -628,9 +628,11 @@ summary strong {
   font-size: 1rem;
   color: #5d4cbd;
   margin-left: auto;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .pause {
+  flex: none;
   height: 34px;
   width: 34px;
   border-width: 1.5px;
@@ -663,6 +665,19 @@ progress::-moz-progress-bar {
 .question {
   text-align: center;
   padding: 0 0 24px;
+}
+.question-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.question-tags .tiny {
+  gap: 5px;
+  padding: 4px 10px 4px 7px;
+}
+.question-tags .rank {
+  width: 26px;
 }
 .tag {
   color: #5f42d9;
@@ -1319,6 +1334,18 @@ dialog .actions {
   }
   .controls {
     gap: 9px;
+  }
+  .gamebar {
+    gap: 8px;
+  }
+  .gamebar .rank {
+    width: 36px;
+  }
+  .gamebar > span {
+    font-size: 1rem;
+  }
+  .gamebar .qidx {
+    font-size: 0.9rem;
   }
   .launch p {
     font-size: 0.76rem;
