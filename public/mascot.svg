@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 156" fill="none">
+<defs>
+<linearGradient id="ear" x2=".9" y2="1"><stop stop-color="#aa95ff"/><stop offset="1" stop-color="#7951ee"/></linearGradient>
+</defs>
+<ellipse cx="134" cy="143" rx="77" ry="7" fill="#dcd6ff"/>
+<g stroke="#24233c" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5">
+<g fill="#fff">
+<path d="M75 116C67 90 68 46 88 30Q101 18 116 21Q123 23 128 27Q143 18 165 22Q188 27 197 53Q204 74 201 106Q204 124 196 135Q187 145 167 141L93 142Q70 142 75 116Z"/>
+</g>
+<path d="M83 49Q93 3 138 6Q186 5 194 56L183 51Q175 21 138 19Q105 17 90 53Z" fill="#7960ee"/>
+<path d="M87 41Q101 11 134 10" stroke="#cfc1ff" stroke-width="3"/>
+<path d="M81 52Q71 50 66 62L65 74Q65 88 80 90L88 83L87 55Z" fill="#6751d7"/>
+<rect x="75" y="45" width="16" height="48" rx="8" transform="rotate(8 83 69)" fill="url(#ear)"/>
+<path d="M191 50Q210 45 211 72Q212 90 196 92" fill="#684bdc"/>
+<rect x="184" y="44" width="18" height="51" rx="9" transform="rotate(-6 193 69)" fill="url(#ear)"/>
+<path d="M82 54L80 65M191 52L192 62" stroke="#d3c5ff"/>
+<g fill="#24233c" stroke="none">
+<ellipse cx="115" cy="63" rx="4.5" ry="7"/><ellipse cx="160" cy="63" rx="4.5" ry="7"/>
+</g>
+<path d="M130 72Q137 80 144 72" fill="none"/>
+<g fill="#ffb8aa" stroke="none"><ellipse cx="106" cy="74" rx="7.5" ry="3.5"/><ellipse cx="169" cy="74" rx="7.5" ry="3.5"/></g>
+<path d="M68 91Q100 83 135 99Q164 84 201 91L190 132L135 145L80 132Z" fill="#fff9e7"/>
+<path d="M64 94Q104 95 135 107Q167 96 205 94L192 136L135 147L78 136Z" fill="#8c74ff"/>
+<path d="M135 107V146M143 109L141 144M127 108L129 144" stroke-width="2.5"/>
+<path d="M141 113Q166 104 200 100" fill="none" stroke="#c1aeff" stroke-width="2"/>
+<path d="M153 100L167 96L165 117L159 113L151 119Z" fill="#ffd44c" stroke-width="2.5"/>
+<path d="M78 108Q70 102 63 111C54 124 66 135 77 131Q91 124 78 108Z" fill="#fff"/>
+<path d="M194 108Q203 102 210 110C220 122 208 137 196 131Q182 124 194 108Z" fill="#fff"/>
+<path d="M97 112L106 114L98 122L105 123L93 132L95 124L89 123Z" fill="#ffdb58" stroke-width="2"/>
+<path d="M33 54L41 26L58 34L55 42L45 37L39 58C35 66 20 61 25 54Q27 51 33 54Z" fill="#ffcc44" stroke-width="2.6"/>
+<path d="M231 77L228 58L244 53L247 70M230 64L244 60" stroke-width="3"/>
+<g fill="#9367ff" stroke-width="2.6"><ellipse cx="227" cy="78" rx="5.6" ry="4.1" transform="rotate(-15 227 78)"/><ellipse cx="243" cy="72" rx="5.6" ry="4.1" transform="rotate(-15 243 72)"/></g>
+</g></svg>

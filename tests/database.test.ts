@@ -1,0 +1,75 @@
+import { readFileSync } from 'node:fs'
+import { PGlite } from '@electric-sql/pglite'
+import { it, expect } from 'vitest'
+import { initialProgress } from '../src/domain/model'
+import { answer, startRound } from '../src/domain/quiz'
+
+// Supply the small Auth interface that the migration expects from Supabase.
+// All application SQL, row policies and transaction checks run in PostgreSQL.
+it('isolates users, retries atomically and rejects stale revisions', async () => {
+  const db = new PGlite()
+  const owner = crypto.randomUUID()
+  const second = crypto.randomUUID()
+  const version = crypto.randomUUID()
+  const state = initialProgress()
+  const { log, progress } = answer({ ...state, round: startRound(state) }, 1)!
+  const save = (uid: string, base: string | null, revision: string, logs = [log]) =>
+    db
+      .query<{ saved: boolean }>('select public.save_study($1,$2,$3,$4,$5) as saved', [
+        uid,
+        base,
+        revision,
+        JSON.stringify(progress),
+        JSON.stringify(logs),
+      ])
+      .then((r) => r.rows[0].saved)
+  try {
+    await db.exec(
+      'create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key);',
+    )
+    await db.exec(
+      "create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$; grant usage on schema auth to authenticated;",
+    )
+    await db.query('insert into auth.users values ($1), ($2)', [owner, second])
+    await db.exec(readFileSync('supabase/migrations/20261216000000_study.sql', 'utf8'))
+
+    await db.exec('set role anon')
+    await expect(db.query('select * from public.user_progress')).rejects.toMatchObject({
+      code: '42501',
+    })
+    await expect(save(owner, null, version)).rejects.toMatchObject({ code: '42501' })
+    await db.exec('set role authenticated')
+    await db.query("select set_config('test.uid',$1,false)", [owner])
+    expect(await save(owner, null, version)).toBe(true)
+    expect(await save(owner, null, version)).toBe(true)
+    expect(await save(owner, null, crypto.randomUUID())).toBe(false)
+
+    const next = crypto.randomUUID()
+    await expect(
+      save(owner, version, next, [{ ...log, id: crypto.randomUUID(), word_id: -1 }]),
+    ).rejects.toMatchObject({ code: '23514' })
+    // A failed answer write must also have rolled back the progress update.
+    expect(await save(owner, version, next)).toBe(true)
+    expect(
+      await save(owner, version, crypto.randomUUID(), [{ ...log, id: crypto.randomUUID() }]),
+    ).toBe(false)
+    expect((await db.query('select * from public.answer_logs')).rows).toHaveLength(1)
+    expect((await db.query('select revision from public.user_progress')).rows).toEqual([
+      { revision: next },
+    ])
+
+    await db.query("select set_config('test.uid',$1,false)", [second])
+    expect((await db.query('select * from public.user_progress')).rows).toEqual([])
+    expect((await db.query('select * from public.answer_logs')).rows).toEqual([])
+    await expect(save(owner, next, crypto.randomUUID())).rejects.toMatchObject({ code: '42501' })
+    expect(await save(second, null, version)).toBe(true)
+    expect((await db.query('select user_id from public.answer_logs')).rows).toEqual([
+      { user_id: second },
+    ])
+    await expect(db.query('delete from public.answer_logs')).rejects.toMatchObject({
+      code: '42501',
+    })
+  } finally {
+    await db.close()
+  }
+}, 30000)
