@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { Dialog } from './components/Common'
+import { Login } from './components/Login'
 import { Header, type Section } from './components/Header'
 import { StorageNotice, StudySettings } from './components/StudySettings'
 import type { ReviewItem } from './domain/model'
@@ -15,14 +16,20 @@ import { StudyStore } from './services/studyStore'
 import { accountCloud, supabase } from './services/supabase'
 
 export function App() {
-  const [user, setUser] = useState<User | null | undefined>(supabase ? undefined : null)
+  const [session, setSession] = useState<{ user: User | null; initial: boolean } | null>(null)
+
   useEffect(() => {
     if (!supabase) return
-    const { data } = supabase.auth.onAuthStateChange((_, session) => setUser(session?.user ?? null))
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      setSession({ user: session?.user ?? null, initial: event === 'INITIAL_SESSION' })
+    })
     return () => data.subscription.unsubscribe()
   }, [])
-  if (user === undefined) return <main role="status">학습 기록을 확인하고 있어요…</main>
-  return <StudyApp key={user?.id ?? 'guest'} user={user} />
+
+  if (!supabase) return <StudyApp user={null} />
+  if (!session) return <main className="auth-screen" aria-busy="true" />
+  if (!session.user) return <Login autoPrompt={session.initial} />
+  return <StudyApp key={session.user.id} user={session.user} />
 }
 
 function StudyApp({ user }: { user: User | null }) {

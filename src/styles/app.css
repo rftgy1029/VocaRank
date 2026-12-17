@@ -1460,9 +1460,46 @@ dialog .actions {
 }
 
 /* Passkey sign-in and account devices */
+#root:empty,
+.auth-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: white;
+}
+.auth-screen {
+  max-width: none;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.auth-retry {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.auth-screen p {
+  max-width: 320px;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--dim);
+}
+.auth-screen [role='alert'] {
+  color: #aa1535;
+}
+.auth-link {
+  min-height: 44px;
+  font-size: 0.93rem;
+  color: var(--dim);
+}
+.auth-link:hover {
+  color: var(--violet);
+}
 .sign-in {
-  border-top: none;
-  margin-top: 0;
+  border: none;
+  margin: 0;
+  padding: 0;
+  width: min(100%, 320px);
 }
 .study-settings dialog button:disabled {
   opacity: 0.6;

@@ -16,7 +16,7 @@ const user = {
 
 async function login(page: Page) {
   await page.goto('/')
-  await page.locator('.manage').click()
+  await page.getByRole('button', { name: '이메일로 로그인' }).click()
   await page.getByLabel('이메일').fill(email)
   await page.getByLabel('비밀번호').fill('test-only')
   await page.getByRole('button', { name: '로그인', exact: true }).click()
@@ -122,7 +122,8 @@ test('sends the pending answers through supabase-js and loads the same quiz on a
   await expect(page.getByRole('dialog').getByRole('status')).toContainText('변경했어요')
   expect(passwordChanged).toBe(true)
   await page.getByRole('button', { name: '로그아웃' }).click()
-  await expect(page.locator('.manage')).toContainText('로그인 및 기록 관리')
+  await expect(page.getByRole('button', { name: '패스키로 로그인' })).toBeVisible()
+  await expect(page.locator('header, dialog, input')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '이어 풀기' })).toHaveCount(0)
   expect(unexpected).toEqual([])
 })
@@ -173,6 +174,7 @@ test('registers a discoverable passkey, signs back in, and confirms revocation',
   }
   let credentialId = ''
   let signedIn = false
+  let challenges = 0
   let removed = false
   const unexpected: string[] = []
   await page.route('https://vocarank.supabase.invalid/**', async (route) => {
@@ -181,7 +183,10 @@ test('registers a discoverable passkey, signs back in, and confirms revocation',
     const api = '/auth/v1/passkeys'
     if (path === '/auth/v1/token') return route.fulfill({ json: session })
     if (path === '/auth/v1/logout') return route.fulfill({ status: 204 })
-    if (path === api + '/authentication/options') return route.fulfill({ json: authentication })
+    if (path === api + '/authentication/options') {
+      challenges++
+      return route.fulfill({ json: authentication })
+    }
     if (path === api + '/authentication/verify') {
       const body = req.postDataJSON()
       expect(body.challenge_id).toBe(authentication.challenge_id)
@@ -226,7 +231,8 @@ test('registers a discoverable passkey, signs back in, and confirms revocation',
   const settings = page.locator('.manage')
   await page.setViewportSize({ width: 360, height: 760 })
   await page.goto('http://localhost:4174/')
-  await settings.click()
+  await click('이메일로 로그인')
+  await expect(page.locator('header, dialog')).toHaveCount(0)
   await expect(page.getByLabel('이메일')).toHaveAttribute('autocomplete', 'username webauthn')
   await page.getByLabel('이메일').fill(email)
   await page.getByLabel('비밀번호').fill('test-only')
@@ -242,12 +248,19 @@ test('registers a discoverable passkey, signs back in, and confirms revocation',
   await click('저장')
   await expect(page.locator('.passkeys strong')).toHaveText('내 휴대폰')
   await click('기록 관리로 돌아가기')
+  const beforeLogout = challenges
   await click('로그아웃')
-  await expect(settings).toContainText('로그인 및 기록 관리')
-  await settings.click()
-  await click('패스키로 로그인')
+  await expect(page.getByRole('button', { name: '패스키로 로그인' })).toBeVisible()
+  await expect(page.locator('header, dialog, input')).toHaveCount(0)
+  expect(challenges).toBe(beforeLogout)
+  // No clicks on either reload. Only the first one should need a passkey.
+  await page.reload()
   await expect(settings).toContainText('동기화 완료')
   expect(signedIn).toBe(true)
+  expect(challenges).toBe(beforeLogout + 1)
+  await page.reload()
+  await expect(settings).toContainText('동기화 완료')
+  expect(challenges).toBe(beforeLogout + 1)
   await settings.click()
   await expect(page.getByRole('dialog')).toContainText(email)
   await click('패스키 관리')
@@ -266,7 +279,7 @@ test('keeps email login available if WebAuthn is unsupported', async ({ page }) 
     Object.defineProperty(window, 'PublicKeyCredential', { value: undefined }),
   )
   await page.goto('/')
-  await page.locator('.manage').click()
+  await page.getByRole('button', { name: '이메일로 로그인' }).click()
   await expect(page.getByRole('button', { name: '패스키로 로그인' })).toHaveCount(0)
   await expect(page.getByLabel('비밀번호')).toBeEditable()
   await expect(page.getByRole('button', { name: '로그인', exact: true })).toBeEnabled()
@@ -284,10 +297,59 @@ test('shows a helpful message and keeps the form usable on an expired challenge'
       }),
   )
   await page.goto('/')
-  await page.locator('.manage').click()
   const passkey = page.getByRole('button', { name: '패스키로 로그인' })
-  await passkey.click()
   await expect(page.getByRole('alert')).toContainText('인증 시간이 지났어요')
-  await expect(page.getByLabel('이메일')).toBeEditable()
   await expect(passkey).toBeEnabled()
+  await page.getByRole('button', { name: '이메일로 로그인' }).click()
+  await expect(page.getByLabel('이메일')).toBeEditable()
+})
+
+test('shows only the native passkey prompt at startup and retries only on request', async ({
+  page,
+}) => {
+  let challenges = 0
+  await page.route(
+    'https://vocarank.supabase.invalid/auth/v1/passkeys/authentication/options',
+    (route) => {
+      challenges++
+      return route.fulfill({
+        json: {
+          challenge_id: crypto.randomUUID(),
+          options: { challenge: 'RXhhbXBsZUNoYWxsZW5nZQ', rpId: 'localhost' },
+        },
+      })
+    },
+  )
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.credentials, 'get', {
+      value: (options: CredentialRequestOptions) => {
+        if (!options.publicKey || options.mediation === 'conditional')
+          throw new Error('Expected a native prompt')
+        return new Promise((_resolve, reject) => {
+          document.addEventListener(
+            'cancel-test-prompt',
+            () => reject(new DOMException('Canceled', 'NotAllowedError')),
+            { once: true },
+          )
+          document.documentElement.dataset.prompt = 'open'
+        })
+      },
+    })
+  })
+  await page.goto('http://localhost:4174/')
+  const retry = page.getByRole('button', { name: '패스키로 로그인' })
+  for (const attempt of [1, 2]) {
+    if (attempt === 2) await retry.click()
+    await expect(page.locator('html')).toHaveAttribute('data-prompt', 'open')
+    await expect(page.locator('body')).toHaveText('')
+    await expect(page.locator('button, input, header, dialog')).toHaveCount(0)
+    await expect(page.locator('main')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await page.evaluate(() => {
+      delete document.documentElement.dataset.prompt
+      document.dispatchEvent(new Event('cancel-test-prompt'))
+    })
+    await expect(retry).toBeEnabled()
+    await expect(page.locator('input, header, dialog')).toHaveCount(0)
+    expect(challenges).toBe(attempt)
+  }
 })

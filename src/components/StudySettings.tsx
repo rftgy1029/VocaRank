@@ -5,7 +5,6 @@ import type { StudyStore } from '../services/studyStore'
 import { ChangePassword } from './ChangePassword'
 import { Dialog } from './Common'
 import { Icon } from './Icon'
-import { Login } from './Login'
 import { Passkeys } from './Passkeys'
 
 const statusLabels = {
@@ -30,8 +29,6 @@ export function StudySettings({ store, email, onRestore }: Props) {
   const [error, setError] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const signedIn = status !== 'local'
-  const canLogin = supabase && !signedIn
-  const title = canLogin ? '로그인 및 기록 관리' : '학습 기록 관리'
 
   async function load(file?: File) {
     setError('')
@@ -66,13 +63,13 @@ export function StudySettings({ store, email, onRestore }: Props) {
     <div className="study-settings">
       <button className="manage" onClick={() => setPanel('records')}>
         <Icon name={signedIn ? 'cloud' : 'save'} size={16} />
-        {warning ? '기기 저장 오류' : statusLabels[status]} · {canLogin ? title : '기록 관리'}
+        {warning ? '기기 저장 오류' : statusLabels[status]} · 기록 관리
       </button>
       {panel === 'passkeys' && signedIn && supabase && (
         <Passkeys auth={supabase.auth} onBack={() => setPanel('records')} />
       )}
       {panel === 'records' && (
-        <Dialog title={backup ? '학습 기록을 가져올까요?' : title} onDismiss={close}>
+        <Dialog title={backup ? '학습 기록을 가져올까요?' : '학습 기록 관리'} onDismiss={close}>
           {backup ? (
             <>
               <p>
@@ -99,15 +96,11 @@ export function StudySettings({ store, email, onRestore }: Props) {
             </>
           ) : (
             <>
-              {canLogin ? (
-                <Login />
-              ) : (
-                <p>
-                  {signedIn
-                    ? email
-                    : '현재 브라우저에 학습 기록을 저장해요. 다른 기기로 옮기려면 JSON 파일로 백업하세요.'}
-                </p>
-              )}
+              <p>
+                {signedIn
+                  ? email
+                  : '현재 브라우저에 학습 기록을 저장해요. 다른 기기로 옮기려면 JSON 파일로 백업하세요.'}
+              </p>
               {signedIn && (
                 <p>
                   {statusLabels[status]} · 전송 대기 답변 {snapshot.sync.pending.length}개
