@@ -1,10 +1,12 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState } from 'react'
 import { downloadBackup, legacyKey, readBackup, type Backup } from '../services/storage'
-import { googleEnabled, supabase } from '../services/supabase'
+import { supabase } from '../services/supabase'
 import type { StudyStore } from '../services/studyStore'
 import { ChangePassword } from './ChangePassword'
 import { Dialog } from './Common'
 import { Icon } from './Icon'
+import { Login } from './Login'
+import { Passkeys } from './Passkeys'
 
 const statusLabels = {
   local: '이 기기에 저장',
@@ -21,66 +23,15 @@ interface Props {
   onRestore: () => void
 }
 
-function Login() {
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  async function signIn(event?: FormEvent<HTMLFormElement>) {
-    event?.preventDefault()
-    if (!supabase || busy) return
-    setBusy(true)
-    setError('')
-    try {
-      const form = event && new FormData(event.currentTarget)
-      const { error } = form
-        ? await supabase.auth.signInWithPassword({
-            email: String(form.get('email')).trim(),
-            password: String(form.get('password')),
-          })
-        : await supabase.auth.signInWithOAuth({
-            provider: 'google',
-            options: { redirectTo: window.location.origin + window.location.pathname },
-          })
-      if (error) throw error
-    } catch {
-      setError('로그인하지 못했어요. 계정과 연결 상태를 확인하세요.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <form className="login" onSubmit={signIn}>
-      <h3>계정으로 동기화</h3>
-      <p>로그인 전 기록은 이 기기에 남아요. 로그인 후 기록 관리에서 가져올 수 있어요.</p>
-      <label>
-        이메일
-        <input type="email" name="email" autoComplete="username" required />
-      </label>
-      <label>
-        비밀번호
-        <input type="password" name="password" autoComplete="current-password" required />
-      </label>
-      <button className="primary" disabled={busy}>
-        로그인
-      </button>
-      {googleEnabled && (
-        <button type="button" onClick={() => signIn()} disabled={busy}>
-          Google로 로그인
-        </button>
-      )}
-      {error && <p role="alert">{error}</p>}
-    </form>
-  )
-}
-
 export function StudySettings({ store, email, onRestore }: Props) {
   const { snapshot, status, warning } = store.getView()
-  const [open, setOpen] = useState(false)
+  const [panel, setPanel] = useState<'records' | 'passkeys' | null>(null)
   const [backup, setBackup] = useState<Backup | null>(null)
   const [error, setError] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const signedIn = status !== 'local'
+  const canLogin = supabase && !signedIn
+  const title = canLogin ? '로그인 및 기록 관리' : '학습 기록 관리'
 
   async function load(file?: File) {
     setError('')
@@ -97,7 +48,7 @@ export function StudySettings({ store, email, onRestore }: Props) {
   }
 
   function close() {
-    setOpen(false)
+    setPanel(null)
     setBackup(null)
     setError('')
   }
@@ -113,13 +64,15 @@ export function StudySettings({ store, email, onRestore }: Props) {
 
   return (
     <div className="study-settings">
-      <button className="manage" onClick={() => setOpen(true)}>
+      <button className="manage" onClick={() => setPanel('records')}>
         <Icon name={signedIn ? 'cloud' : 'save'} size={16} />
-        {warning ? '기기 저장 오류' : statusLabels[status]} ·{' '}
-        {supabase && !signedIn ? '로그인 및 기록 관리' : '기록 관리'}
+        {warning ? '기기 저장 오류' : statusLabels[status]} · {canLogin ? title : '기록 관리'}
       </button>
-      {open && (
-        <Dialog title={backup ? '학습 기록을 가져올까요?' : '학습 기록 관리'} onDismiss={close}>
+      {panel === 'passkeys' && signedIn && supabase && (
+        <Passkeys auth={supabase.auth} onBack={() => setPanel('records')} />
+      )}
+      {panel === 'records' && (
+        <Dialog title={backup ? '학습 기록을 가져올까요?' : title} onDismiss={close}>
           {backup ? (
             <>
               <p>
@@ -146,11 +99,15 @@ export function StudySettings({ store, email, onRestore }: Props) {
             </>
           ) : (
             <>
-              <p>
-                {signedIn
-                  ? email
-                  : '현재 브라우저에 학습 기록을 저장해요. 다른 기기로 옮기려면 JSON 파일로 백업하세요.'}
-              </p>
+              {canLogin ? (
+                <Login />
+              ) : (
+                <p>
+                  {signedIn
+                    ? email
+                    : '현재 브라우저에 학습 기록을 저장해요. 다른 기기로 옮기려면 JSON 파일로 백업하세요.'}
+                </p>
+              )}
               {signedIn && (
                 <p>
                   {statusLabels[status]} · 전송 대기 답변 {snapshot.sync.pending.length}개
@@ -173,7 +130,6 @@ export function StudySettings({ store, email, onRestore }: Props) {
                 />
                 {signedIn && <button onClick={() => load()}>로그인 전 기록 가져오기</button>}
               </div>
-              {supabase && !signedIn && <Login />}
               {signedIn && (
                 <>
                   <p>이 기기의 계정별 기록은 로그아웃 후에도 남아요. 내 기기에서만 사용하세요.</p>
@@ -182,6 +138,9 @@ export function StudySettings({ store, email, onRestore }: Props) {
                       지금 동기화
                     </button>
                   )}
+                  <button className="sync-now passkey-entry" onClick={() => setPanel('passkeys')}>
+                    <Icon name="passkey" /> 패스키 관리
+                  </button>
                   {email && <ChangePassword email={email} />}
                 </>
               )}

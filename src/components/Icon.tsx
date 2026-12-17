@@ -105,6 +105,14 @@ const icons = {
       <path d="M8 5v14M16 5v14" strokeWidth="4" />
     </>
   ),
+  passkey: (
+    <>
+      <circle cx="8" cy="7" r="3.5" />
+      <path d="M2 19v-2a6 6 0 0 1 10-4.5" />
+      <circle cx="18" cy="11" r="3.25" />
+      <path d="M18 14.25V22m0-5h2.5M18 20h2" />
+    </>
+  ),
   cloud: <path d="M7 18h11a4 4 0 0 0 .36-7.98A6.5 6.5 0 0 0 5.7 9.2 4.5 4.5 0 0 0 7 18Z" />,
   save: <path d="M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6" />,
 }

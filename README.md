@@ -47,6 +47,14 @@ JSON 백업에는 설정, 오답, 풀이 횟수, 날짜별 통계, 풀던 퀴즈
 
 Google 로그인이 필요하면 Supabase Auth에서 Google 제공자를 구성합니다. Google OAuth 클라이언트에는 Supabase가 표시한 콜백 URL을, Supabase의 Redirect URLs에는 앱으로 돌아올 주소를 등록합니다. 같은 이메일의 본인 계정만 허용되도록 가입 설정을 확인하고 `VITE_GOOGLE_AUTH=true`로 다시 빌드하세요.
 
+### 패스키 로그인
+
+1. [Supabase Authentication → Passkeys](https://supabase.com/dashboard/project/_/auth/passkeys)에서 **Enable Passkey authentication**을 켜세요. 운영 사이트의 Display Name은 `VocaRank`, RP ID는 `voca-rank.vercel.app`, Origins는 `https://voca-rank.vercel.app`입니다. 다른 사이트에 배포하면 해당 도메인을 사용하세요. RP ID를 바꾸면 기존 패스키를 다시 등록해야 합니다.
+2. 개인 기기에서 이메일과 비밀번호로 로그인하고 **기록 관리 → 패스키 관리 → 패스키 등록**을 누릅니다. 기기나 비밀번호 관리자의 안내에 따라 등록하세요. 생체 정보와 개인 키는 앱으로 전송되지 않습니다.
+3. 다음부터 **로그인 및 기록 관리 → 패스키로 로그인**을 누르세요. 지원되는 브라우저에서는 이메일 입력란의 패스키 자동 완성도 사용할 수 있습니다. 기기를 잃어버린 경우 기존 비밀번호로 로그인한 뒤 패스키 관리에서 해당 키를 해제하세요. 기기에 저장된 사본은 기기의 비밀번호 관리자에서 별도로 삭제합니다.
+
+[Supabase Auth의 패스키 기능](https://supabase.com/docs/guides/auth/passkeys)은 베타입니다. 프로젝트의 SDK는 WebAuthn Level 3를 지원하는 브라우저에서 기본 JSON 변환 API를 사용합니다. 별도의 서버 비밀 키나 DB 스키마 변경은 필요하지 않습니다.
+
 ### 데이터 보호와 동기화
 
 - `VITE_`로 시작하는 값은 웹 브라우저에 공개됩니다. DB 비밀번호, `service_role`, `sb_secret_` 키를 넣거나 저장소에 커밋하지 마세요. 앱은 공개 키와 로그인 세션을 사용하며 DB의 행 수준 보안(RLS)이 본인 기록만 허용합니다.

@@ -1458,3 +1458,44 @@ dialog .actions {
   flex-wrap: wrap;
   gap: 9px;
 }
+
+/* Passkey sign-in and account devices */
+.sign-in {
+  border-top: none;
+  margin-top: 0;
+}
+.study-settings dialog button:disabled {
+  opacity: 0.6;
+}
+.study-settings .passkey-entry {
+  background: var(--soft);
+  border-color: #cbc2fb;
+  color: #5339bc;
+}
+.passkeys {
+  padding: 0;
+  margin: 16px 0 0;
+  list-style: none;
+}
+.passkeys li {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.passkeys input {
+  margin-top: 8px;
+  width: 100%;
+  padding: 9px 12px;
+}
+.key-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.key-actions button {
+  flex: 1;
+  font-size: 0.92rem;
+  padding-inline: 6px;
+}
+.key-actions .remove-key {
+  color: #af2447;
+}
